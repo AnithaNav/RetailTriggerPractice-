@@ -1,0 +1,20 @@
+//Create Contract After Deal Won
+trigger OpportunityAfterUpdate on Opportunity(after update){
+   List<Contract> contracts = new List<Contract>();
+   for(Opportunity opp : Trigger.new)
+{
+       Opportunity oldOpp =
+           Trigger.oldMap.get(opp.Id);
+       if(
+           opp.StageName == 'Closed Won' &&
+           oldOpp.StageName != 'Closed Won'
+       ){
+           contracts.add(
+               new Contract(
+                   AccountId=opp.AccountId
+               )
+           );
+       } 
+}  
+insert contracts;
+}
