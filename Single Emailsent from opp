@@ -1,0 +1,47 @@
+//Send the SingleEmail to record Owner when the Status change to Closed Own -Object-Opp ,Event -After Update
+trigger OpportunityTrigger on Opportunity (after update) {
+   OpportunityTriggerHandler.sendEmailOnClosedWon(
+       Trigger.new,
+       Trigger.oldMap
+   );}
+
+// Trigger Handler class
+public class OpportunityTriggerHandler {
+   public static void sendEmailOnClosedWon(
+       List<Opportunity> newList,
+       Map<Id, Opportunity> oldMap
+   ){
+       List<Messaging.SingleEmailMessage> emailList =
+           new List<Messaging.SingleEmailMessage>();//create aSingle mailmsg Object in mail
+       for(Opportunity opp : newList){
+
+           Opportunity oldOpp = oldMap.get(opp.Id);
+
+           // Send email only when Stage changes to Closed Won
+           if(opp.StageName == 'Closed Won' &&
+              oldOpp.StageName != 'Closed Won'){
+
+               Messaging.SingleEmailMessage mail =
+                   new Messaging.SingleEmailMessage();
+
+               mail.setTargetObjectId(opp.OwnerId);
+
+               mail.setSaveAsActivity(false);
+
+               mail.setSubject('Opportunity Closed Won');
+
+               mail.setPlainTextBody(
+                   'Congratulations!\n\n' +
+                   'Opportunity "' + opp.Name +
+                   '" has been marked as Closed Won.'
+               );
+
+               emailList.add(mail);
+           }
+       }
+
+       if(!emailList.isEmpty()){
+           Messaging.sendEmail(emailList);
+       }
+   }
+}
