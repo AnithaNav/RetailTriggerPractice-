@@ -1,0 +1,30 @@
+//When Opportunity becomes Closed Won:Change the Account Status = Customer
+trigger OpportunityAfterUpdate on Opportunity(after update){
+//use SMQLD 
+
+   Set<Id> accountIds = new Set<Id>();
+
+   for(Opportunity opp : Trigger.new){
+
+       Opportunity oldOpp =
+           Trigger.oldMap.get(opp.Id);//use TCV map to get old rec in single var
+
+       if(
+  opp.StageName == 'Closed Won' &&
+           oldOpp.StageName != 'Closed Won'
+       ){
+           accountIds.add(opp.AccountId);//collect the accountid where status change to closed won
+       }
+   }
+//query from accountids set ,so list is account rec(not opp)
+   List<Account> accounts =
+       [SELECT Id, Status__c
+        FROM Account
+        WHERE Id IN :accountIds];
+//now do the actual update for acc Object whose status_c field =customer for Opp-> status chng to closedwon
+   for(Account acc : accounts){
+       acc.Status__c = 'Customer';
+
+   update accounts;
+}
+   }
