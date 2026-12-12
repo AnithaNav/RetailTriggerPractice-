@@ -1,0 +1,15 @@
+//Whenever Lead is created:Create Follow-up Task
+trigger LeadAfterInsert on Lead(after insert){
+   List<Task> tasks = new List<Task>();//literally you are creating a space in Memory for Lead 
+
+   for(Lead l : Trigger.new){
+       tasks.add(
+           new Task(
+               Subject='Follow Up',
+               WhatId=l.Id  //task related to which Object ( Lead)
+           )
+       );
+   }
+
+   insert tasks;
+}
