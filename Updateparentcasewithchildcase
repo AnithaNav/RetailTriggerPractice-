@@ -1,0 +1,74 @@
+//Update parent Case status based on child Cases-Triggers for this
+//is All child case are closed -parentcase=closed
+//if anychild case is Open-Parent case=Inprogress
+trigger UpdateParentCaseStatus on Case (
+    after insert,
+    after update,
+    after delete,
+    after undelete
+) {
+    ParentCaseStatusHandler.updateParentStatus(
+        Trigger.new,
+        Trigger.oldMap,
+        Trigger.isDelete
+    );
+}
+
+public class ParentCaseStatusHandler {
+
+    public static void updateParentStatus(
+        List<Case> newCases,
+        Map<Id, Case> oldMap,
+        Boolean isDelete
+    ) {
+        Set<Id> parentCaseIds = new Set<Id>();//collect all account id from caserec
+
+        // Collect Parent Case Ids
+        if (!isDelete) {//check if case is deleted!false=truemeans no delete take accid from the case obj
+            for (Case c : newCases) {
+                if (c.ParentId != null) {
+                    parentCaseIds.add(c.ParentId);//add Parentid to set
+                }
+            }
+        }
+//if not insert or delete ,then it shld be update ,get all the Old case accid from case 
+        if (oldMap != null) {
+            for (Case oldC : oldMap.values()) {
+//oldMap.values() returns a list of case recs old version
+                if (oldC.ParentId != null) {
+                    parentCaseIds.add(oldC.ParentId);//only id field is stored in set                }            }        }
+//check the ParentcaseidList is empty or not 
+        if (parentCaseIds.isEmpty()) return;
+        //Open cases per Account count that ,result stores in Mapid & count,so dec Map for it 
+        Map<Id, Integer> openChildCountMap = new Map<Id, Integer>();
+//soql result is List of <Aggresult>
+        for (AggregateResult ar : [
+            SELECT ParentId parentId, COUNT(Id) openCnt
+            FROM Case
+            WHERE ParentId IN :parentCaseIds
+            AND IsClosed = false
+            GROUP BY ParentId
+        ]) {//put from List into map 
+            openChildCountMap.put(
+                (Id) ar.get('parentId'),//ar.get
+                (Integer) ar.get('openCnt')
+            );
+        }
+
+        // Prepare parent Case updates update the Parent status field
+        List<Case> parentCasesToUpdate = new List<Case>();
+        for (Id parentId : parentCaseIds) {
+            Case parentCase = new Case(
+                Id = parentId,
+                Status = openChildCountMap.containsKey(parentId)
+                         ? 'In Progress'
+                         : 'Closed'//ternaryoperator(con)?true:false,it is simply a short form of an if-else statement. 
+            );
+            parentCasesToUpdate.add(parentCase);
+        }
+
+        if (!parentCasesToUpdate.isEmpty()) {
+            update parentCasesToUpdate;
+        }
+    }
+}
