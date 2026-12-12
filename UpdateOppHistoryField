@@ -1,0 +1,43 @@
+//Log changes in Opportunity.Amount field of Opportunity ,copy the Log to a custom history object
+//Whenever actual Opportunity.Amount changes, create a record in a custom history object capturing:
+//Opportunity,Old Amount,New Amount,Change Date,Changed By
+trigger LogOpportunityAmountChange on Opportunity (after update) {
+    OpportunityAmountHistoryHandler.logAmountChanges(
+        Trigger.new,
+        Trigger.oldMap
+    );
+}
+
+
+public class OpportunityAmountHistoryHandler {
+    public static void logAmountChanges(
+        List<Opportunity> newOpps,
+        Map<Id, Opportunity> oldMap
+    ) {//create a list to store the custom obj that stores Opprecchange 
+        List<Opportunity_Amount_History__c> historyRecords =
+            new List<Opportunity_Amount_History__c>();
+
+        for (Opportunity newOpp : newOpps) {
+
+            Opportunity oldOpp = oldMap.get(newOpp.Id);//old var to store //single rec and compare with new rec
+
+            // Guard: only log when Amount actually changes
+            if (newOpp.Amount != oldOpp.Amount) {
+//create a log of it in new custom object withan entry.
+                historyRecords.add(
+                    new Opportunity_Amount_History__c(
+                        Opportunity__c = newOpp.Id,
+                        Old_Amount__c  = oldOpp.Amount,
+                        New_Amount__c  = newOpp.Amount,
+                        Changed_On__c  = System.now(),
+                        Changed_By__c  = UserInfo.getUserId()
+                    )
+                );
+            }
+        }
+
+        if (!historyRecords.isEmpty()) {
+            insert historyRecords;
+        }
+    }
+}
