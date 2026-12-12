@@ -1,0 +1,14 @@
+trigger AccountAfterInsert on Account(after insert){
+
+   List<Contact> contacts = new List<Contact>();//so contacts shld be created program using account name help,so declare List of contact for that 
+   for(Account acc : Trigger.new){
+       contacts.add(
+           new Contact(
+               LastName='Default Contact',
+               AccountId=acc.Id
+           )
+       );
+   }
+
+   insert contacts;
+}
