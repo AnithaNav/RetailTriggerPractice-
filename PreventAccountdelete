@@ -1,0 +1,37 @@
+//Prevent deleting an Account if it has related Opportunities
+trigger PreventAccountDelete on Account (before delete) {
+    AccountDeleteHandler.preventDeleteIfLinked(Trigger.old);
+}
+public class AccountDeleteHandler {
+
+    public static void preventDeleteIfLinked(List<Account> accounts) {
+//From tcv.new filter only id field of acc and putin set  ,why in set ?for fetching it related child rec-opp rec count
+        Set<Id> accountIds = new Set<Id>();
+        for (Account acc : accounts) {
+            accountIds.add(acc.Id);//Send nly id into set for recs cmg trigger.new
+        }
+//normal soql returns op in list ,when you want in result in map 
+        // Query related Opportunities inMap ,you store information like a table -Key=accid and Count=num of opp
+        Map<Id, Integer> oppCountByAccount = new Map<Id, Integer>();
+
+        for (AggregateResult ar : [
+            SELECT AccountId accId, COUNT(Id) cnt
+            FROM Opportunity
+            WHERE AccountId IN :accountIds
+            GROUP BY AccountId
+        ]) {//put in Map from List of Ar
+            oppCountByAccount.put(
+                (Id) ar.get('accId'),get from list of Ars
+                (Integer) ar.get('cnt')//get from list
+            );
+        }
+        // Prevent deletion
+        for (Account acc : accounts) {//shld be accid(set ) not account check in Map if this Accid exist ,if present display the error ,you cannot delete
+            if (oppCountByAccount.containsKey(acc.Id)) {
+                acc.addError(
+                    'This Account cannot be deleted because it has related Opportunities.'
+                );
+            }
+        }
+    }
+}
