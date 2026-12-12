@@ -1,0 +1,41 @@
+//Auto-create a Case when a high-priority Task is added,trigger for this
+trigger TaskHighPriorityTrigger on Task (after insert) {
+    TaskHighPriorityHandler.createCaseForHighPriorityTask(Trigger.new);
+}
+
+public class TaskHighPriorityHandler {
+
+    public static void createCaseForHighPriorityTask(List<Task> newTasks) {//rem -all recs & business logic is processed in memory ,get from Db & out in List and process it 
+//List of caserecs -you want create List to store newcaserec,so dec
+        List<Case> casesToInsert = new List<Case>();
+
+        // Identify High-Priority Tasks from trigger.new 
+        for (Task t : newTasks) {
+
+            if (t.Priority == 'High') {
+
+                Case c = new Case();//create case obj(stepbystep)or //inline way -decide which to use - see up
+                c.Subject = 'High Priority Task Created';//req field entry
+                c.Description = 'Auto-created from Task: ' + t.Subject;
+                c.Origin = 'Task Automation';
+
+                // Optional relationships,stepby step approach for reco creation,taskid is pointing to acc,opp,assign same id to case
+                if (t.WhatId != null) {
+                    c.WhatId = t.WhatId;
+                }
+                if (t.WhoId != null) {
+                    c.ContactId = t.WhoId;
+                }//if task is assigned to  some contact or lead,assign same id to case
+                casesToInsert.add(c);//add one case for taskrec to List-finally good data goes to after all processing 
+            }
+        }end for
+
+        if (casesToInsert.isEmpty()) {
+            return;//if list is empty then return empty
+        }
+
+        // Insert Cases
+        insert casesToInsert;//if list is not empyt ,send to db
+    }
+}
+
