@@ -1,0 +1,49 @@
+//Restrict Lead conversion ,unless custom validations pass.BeforeUpdate Event(Lead Update only -so id used for comparison )
+// Lead conversion is an UPDATE on same  Lead record .During conversion:IsConverted is Field in LEad Object 
+//IsConverted field changes from false → true,Salesforce creates Account / Contact / Opportunity
+//Lead record is updated, not inserted or deleted
+
+trigger RestrictLeadConversion on Lead (before update) {
+//update na old and new rec shld be passed as TCV
+    LeadConversionHandler.validateBeforeConversion(
+        Trigger.new,//you new rec value
+        Trigger.oldMap//also old rec value 
+    );
+}
+
+//Simple Logic -there is Lead field isConverted if true means convert ,else not convert 
+public class LeadConversionHandler {
+
+    public static void validateBeforeConversion(
+        List<Lead> newLeads,
+        Map<Id, Lead> oldMap// Oldmap will have ID as key,value-fullleadrec
+    ) {
+//loop through new lead record list
+        for (Lead newLead : newLeads) {
+//from TCV-OlMap get the Newlead id rec and use for comparing so 1 var declared to cmp old vale and new valu chg in ui of rec
+            Lead oldLead = oldMap.get(newLead.Id);//one value at a time
+
+            // Detect Lead conversion-(old Leadvalue false)!false=True&&true ,both true means chg
+            if (!oldLead.IsConverted && newLead.IsConverted) {
+//check newLeads Email field,newLead.Company is Null and Status != 'Qualified” ,throw error 
+                if (String.isBlank(newLead.Email)) {
+                    newLead.addError(
+                        'Email is required before converting a Lead.'
+                    );
+                }
+
+                if (String.isBlank(newLead.Company)) {
+                    newLead.addError(
+                        'Company is required before converting a Lead.'
+                    );
+                }
+
+                if (newLead.Status != 'Qualified') {
+                    newLead.addError(
+                        'Lead must be Qualified before conversion.'
+                    );
+                }
+            }
+        }
+    }
+}
