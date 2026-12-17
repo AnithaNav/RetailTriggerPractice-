@@ -1,0 +1,80 @@
+//Contact has Role__c field with values Student, Teacher, Employee.
+//Whenever a Contact's Role changes to Student, calculate the total number of Student Contacts.
+//Display the count on the related Account.
+trigger ContactTrigger on Contact (
+    after insert, after update, after delete, after undelete
+) {
+    Set<Id> accountIds = new Set<Id>();//put records that have  Role__c=student into  set
+    if(Trigger.isInsert || Trigger.isUndelete) {
+        for(Contact con : Trigger.new) {
+            if(con.Role__c == 'Student' && con.AccountId != null) {
+                accountIds.add(con.AccountId);//put those records role=Student into Set
+            }
+        }
+    }
+
+    if(Trigger.isUpdate) {
+        for(Contact con : Trigger.new) {
+            Contact oldCon = Trigger.oldMap.get(con.Id);
+
+            if(con.Role__c != oldCon.Role__c ||
+               con.AccountId != oldCon.AccountId) {
+
+                if(con.AccountId != null) {
+                    accountIds.add(con.AccountId);
+                }
+
+                if(oldCon.AccountId != null) {
+                    accountIds.add(oldCon.AccountId);
+                }
+            }
+        }
+    }
+
+    if(Trigger.isDelete) {
+        for(Contact con : Trigger.old) {
+            if(con.Role__c == 'Student' && con.AccountId != null) {
+                accountIds.add(con.AccountId);
+            }
+        }
+    }
+
+    if(!accountIds.isEmpty()) {
+        StudentCountHandler.calculateCount(accountIds);
+    }
+}
+//=========handlerclass
+//create a custom Number field on Account:Student_Count__c
+public class StudentCountHandler {
+
+    public static void calculateCount(Set<Id> accountIds) {
+
+        Map<Id, Integer> countMap = new Map<Id, Integer>();
+
+        for(AggregateResult ar : [
+            SELECT AccountId, COUNT(Id) total
+            FROM Contact
+            WHERE AccountId IN :accountIds
+            AND Role__c = 'Student'
+            GROUP BY AccountId
+        ]) {
+            countMap.put(
+                (Id)ar.get('AccountId'),
+                (Integer)ar.get('total')
+            );
+        }
+
+        List<Account> accountsToUpdate = new List<Account>();//account field to be updated with this count ,so createa list 
+
+        for(Id accId : accountIds) {
+            accountsToUpdate.add(new Account(
+                Id = accId,
+                Student_Count__c = countMap.containsKey(accId)
+                    ? countMap.get(accId)
+                    : 0
+            ));
+        }
+
+        update accountsToUpdate;
+    }
+}
