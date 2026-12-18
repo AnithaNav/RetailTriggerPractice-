@@ -8,7 +8,7 @@ trigger UpdateParentCaseStatus on Case (
     after undelete
 ) {
     ParentCaseStatusHandler.updateParentStatus(
-        Trigger.new,
+        Trigger.new,//case rec new and old rec is take to compare 
         Trigger.oldMap,
         Trigger.isDelete
     );
