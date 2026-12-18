@@ -3,7 +3,8 @@
 //Display the count on the related Account.
 trigger ContactTrigger on Contact (
     after insert, after update, after delete, after undelete
-) {
+) {//keep in mind trigger means writing operation (DML) to db .
+//try to max use contextvar help,1st what happend when you insert ,so helper is  t.new
     Set<Id> accountIds = new Set<Id>();//put records that have  Role__c=student into  set
     if(Trigger.isInsert || Trigger.isUndelete) {
         for(Contact con : Trigger.new) {
@@ -12,7 +13,7 @@ trigger ContactTrigger on Contact (
             }
         }
     }
-
+//whathapppens after update helper is OldMap,t.new
     if(Trigger.isUpdate) {
         for(Contact con : Trigger.new) {
             Contact oldCon = Trigger.oldMap.get(con.Id);
@@ -25,12 +26,12 @@ trigger ContactTrigger on Contact (
                 }
 
                 if(oldCon.AccountId != null) {
-                    accountIds.add(oldCon.AccountId);
+                    accountIds.add(oldCon.AccountId);//put that Ids whose rec=
                 }
             }
         }
     }
-
+//Wat Happens when delete to conrecord having role=student,count will be reduced
     if(Trigger.isDelete) {
         for(Contact con : Trigger.old) {
             if(con.Role__c == 'Student' && con.AccountId != null) {
@@ -38,7 +39,8 @@ trigger ContactTrigger on Contact (
             }
         }
     }
-
+//whole  purpose of trigger is to use context var and collect record ids into set for further query (read).
+//we need to isolate record from the db andput in collections
     if(!accountIds.isEmpty()) {
         StudentCountHandler.calculateCount(accountIds);
     }
@@ -49,8 +51,8 @@ public class StudentCountHandler {
 
     public static void calculateCount(Set<Id> accountIds) {
 
-        Map<Id, Integer> countMap = new Map<Id, Integer>();
-
+        Map<Id, Integer> countMap = new Map<Id, Integer>();//Map will hold the final count of record which has role=stuendt
+//your count is in Aggregate result List ,so use get() and put in Map with id,count 
         for(AggregateResult ar : [
             SELECT AccountId, COUNT(Id) total
             FROM Contact
@@ -63,14 +65,14 @@ public class StudentCountHandler {
                 (Integer)ar.get('total')
             );
         }
-
-        List<Account> accountsToUpdate = new List<Account>();//account field to be updated with this count ,so createa list 
+// Map is having the count .now put tht count to contactcount__c field in Account 
+        List<Account> accountsToUpdate = new List<Account>();//account field to be updated with this count ,so create a list 
 
         for(Id accId : accountIds) {
             accountsToUpdate.add(new Account(
                 Id = accId,
                 Student_Count__c = countMap.containsKey(accId)
-                    ? countMap.get(accId)
+                    ? countMap.get(accId)//get the value for the account id
                     : 0
             ));
         }
