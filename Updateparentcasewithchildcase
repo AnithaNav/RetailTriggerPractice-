@@ -21,7 +21,7 @@ public class ParentCaseStatusHandler {
         Map<Id, Case> oldMap,
         Boolean isDelete
     ) {
-        Set<Id> parentCaseIds = new Set<Id>();//collect all account id from caserec
+        Set<Id> parentCaseIds = new Set<Id>();//collect all Parent account id from caserec
 
         // Collect Parent Case Ids
         if (!isDelete) {//check if case is deleted!false=truemeans no delete take accid from the case obj
