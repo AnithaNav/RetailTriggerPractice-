@@ -1,6 +1,8 @@
 //Update parent Case status based on child Cases-Triggers for this
 //is All child case are closed -parentcase=closed
 //if anychild case is Open-Parent case=Inprogress
+//so first we have check the case we start with is having any parent case,by checking is Parentid,if null ,then this is parent case .
+//if not null,have some value ,then it is child case and it parent case.check the status of child case and then Parent casestatus 
 trigger UpdateParentCaseStatus on Case (
     after insert,
     after update,
@@ -46,11 +48,11 @@ public class ParentCaseStatusHandler {
             SELECT ParentId parentId, COUNT(Id) openCnt
             FROM Case
             WHERE ParentId IN :parentCaseIds
-            AND IsClosed = false
+            AND IsClosed = false//Means all inprogess cases we are queryinf in AR and then put in map<id,countofcase)
             GROUP BY ParentId
         ]) {//put from List into map 
             openChildCountMap.put(
-                (Id) ar.get('parentId'),//ar.get
+                (Id) ar.get('parentId'),//ar.get() is method of list 
                 (Integer) ar.get('openCnt')
             );
         }
