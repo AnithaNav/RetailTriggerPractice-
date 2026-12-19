@@ -23,6 +23,7 @@ public class ContactTriggerHandler {
             }
         }
 //Step3.SOQL query and keep in List=se;ect only req field to mem(from Db to memory)
+//Simple rule-get the rec from db to mem and work on it in list and then write to dml 
         // Step 3: Query Account records
         List<Account> accountList = [
             SELECT Id, Description
@@ -30,7 +31,7 @@ public class ContactTriggerHandler {
             WHERE Id IN :accountIds
         ];
 
-        // Step 4: Apply business logic
+        // Step 4: Apply business logic inside collection
         for(Account acc : accountList) {
             acc.Description = 'IT Contact Created';
         }
