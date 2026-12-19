@@ -1,0 +1,39 @@
+//Whenever an Account is updated, the After Update trigger updates a related Contact.
+//But imagine the trigger updates the Account again using DML.The same Account trigger can execute again.Recurrsion Occurs
+trigger acctrg on Account(afer update)
+{
+if(trigger.isAfter && Trigger.isUpdate)
+{
+AccountTriggerHandler.afterUpdate(trigger.new);
+}
+}
+//Handle clas
+
+public class AccountTriggerHandler {
+
+    private static Set<Id> processedIds = new Set<Id>();
+
+    public static void afterUpdate(List<Account> newAccounts) {
+
+        List<Account> accountsToUpdate = new List<Account>();
+
+        for(Account acc : newAccounts) {
+
+            if(!processedIds.contains(acc.Id)) {
+
+                processedIds.add(acc.Id);
+
+                Account updateAcc = new Account(
+                    Id = acc.Id,
+                    Description = 'Processed'
+                );
+
+                accountsToUpdate.add(updateAcc);
+            }
+        }
+
+        if(!accountsToUpdate.isEmpty()) {
+            update accountsToUpdate;
+        }
+    }
+}
