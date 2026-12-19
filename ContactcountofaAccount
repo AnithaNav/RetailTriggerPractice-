@@ -14,16 +14,16 @@ public class ContactTriggerHandler {
         List<Contact> contactList
     ) {
 
-        // Collect Account IDs
+        // Collect Account IDs for new record inserted into db 
         Set<Id> accountIds = new Set<Id>();
 
         for(Contact con : contactList) {
-
+//idea is collect the accid from the contact inserted new
             if(con.AccountId != null) {
                 accountIds.add(con.AccountId);
             }
         }
-
+//with this accids ,query the db for the count of contact And write to account field  
         // Query Accounts and related Contacts
         List<Account> accountsToUpdate = new List<Account>();
 
@@ -32,17 +32,13 @@ public class ContactTriggerHandler {
             FROM Account
             WHERE Id IN :accountIds
         ]) {
-
             acc.Contact_Count__c = acc.Contacts.size();
-
             accountsToUpdate.add(acc);
         }
 
         // Update Accounts
         if(!accountsToUpdate.isEmpty()) {
-
             update accountsToUpdate;
-
         }
     }
 }
