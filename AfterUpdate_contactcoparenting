@@ -1,6 +1,6 @@
-//Whenever a Contact is moved:Important
+//Whenever a Contact is moved:Important sceanrio;Old Account = Macy's Account,New Account = Infosys Account
 //1. Update the old Account's Contact count.
-//. Update the new Account's Contact count.
+//2. Update the new Account's Contact count.
 trigger ContactTrigger on Contact (after update) {
 
     if(Trigger.isAfter && Trigger.isUpdate) {
@@ -27,7 +27,7 @@ public class ContactTriggerHandler {
             Contact oldCon = oldMap.get(con.Id);
 
             if(con.AccountId != oldCon.AccountId) {
-
+            //This checks whether the Contact's parent Account has changed.
                 if(oldCon.AccountId != null) {
                     accountIds.add(oldCon.AccountId);
                 }
