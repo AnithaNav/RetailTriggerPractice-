@@ -1,0 +1,83 @@
+//Whenever an Opportunity is inserted or its Amount changes, update the parent Account's Total_Opportunity_Amount__c field with the sum of all related Opportunities.
+//The key is that you don't need to retrieve every Opportunity and manually add its Amount.use SUM() andupdate the Acc field
+
+trigger OpportunityTrigger on Opportunity (after insert, after update) {
+    if(Trigger.isAfter) {
+
+        if(Trigger.isInsert) {
+            OpportunityTriggerHandler.recalculate(
+                Trigger.new,
+                null
+            );
+        }
+
+        if(Trigger.isUpdate) {
+            OpportunityTriggerHandler.recalculate(
+                Trigger.new,
+                Trigger.oldMap
+            );
+        }
+    }
+}
+//OpportunityTriggerHandler.cls
+public class OpportunityTriggerHandler {
+
+    public static void recalculate(
+        List<Opportunity> newList,
+        Map<Id, Opportunity> oldMap
+    ) {
+
+        Set<Id> accountIds = new Set<Id>();
+        for(Opportunity opp : newList) {
+            if(opp.AccountId != null) {
+                accountIds.add(opp.AccountId);
+            }
+
+            // Also collect old Account ID for reparenting
+            if(oldMap != null) {
+                Opportunity oldOpp = oldMap.get(opp.Id);
+                if(oldOpp.AccountId != null &&
+                   oldOpp.AccountId != opp.AccountId) {
+                    accountIds.add(oldOpp.AccountId);
+                }
+            }
+        }
+
+        if(accountIds.isEmpty()) {
+            return;
+        }
+
+        // Aggregate SOQL
+        Map<Id, Decimal> amountMap = new Map<Id, Decimal>();
+
+        for(AggregateResult ar : [
+            SELECT AccountId,
+                   SUM(Amount) totalAmount
+            FROM Opportunity
+            WHERE AccountId IN :accountIds
+            GROUP BY AccountId
+        ]) {
+
+            amountMap.put(
+                (Id)ar.get('AccountId'),
+                (Decimal)ar.get('totalAmount')
+            );
+        }
+//prepare for DMl on account
+        List<Account> accList = new List<Account>();
+
+        for(Id accId : accountIds) {
+
+            Decimal total = amountMap.containsKey(accId)
+                ? amountMap.get(accId)
+                : 0;
+
+            accList.add(new Account(
+                Id = accId,
+                Total_Opportunity_Amount__c = total
+            ));
+        }
+
+        update accList;
+    }
+}
