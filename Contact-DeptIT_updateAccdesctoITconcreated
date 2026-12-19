@@ -1,0 +1,42 @@
+//Whenever a Contact is inserted, if its Department is IT, update the parent Account's Description to IT Contact Created.
+trigger ContactTrigger on Contact (after insert) {
+    if(Trigger.isAfter && Trigger.isInsert) {
+        ContactTriggerHandler.afterInsert(
+            Trigger.new
+        );
+    }
+}
+
+//Handler class:
+public class ContactTriggerHandler {
+    public static void afterInsert(List<Contact> newContacts) {
+        // Step 1: Collect Account IDs from t.new
+        Set<Id> accountIds = new Set<Id>();
+
+        for(Contact con : newContacts) {
+
+            // Step 2: Apply condition
+            if(con.Department == 'IT' &&
+               con.AccountId != null) {
+//collect id to set 
+                accountIds.add(con.AccountId);
+            }
+        }
+//Step3.SOQL query and keep in List=se;ect only req field to mem(from Db to memory)
+        // Step 3: Query Account records
+        List<Account> accountList = [
+            SELECT Id, Description
+            FROM Account
+            WHERE Id IN :accountIds
+        ];
+
+        // Step 4: Apply business logic
+        for(Account acc : accountList) {
+            acc.Description = 'IT Contact Created';
+        }
+        // Step 5: Perform DML
+        if(!accountList.isEmpty()) {
+            update accountList;
+        }
+    }
+}
