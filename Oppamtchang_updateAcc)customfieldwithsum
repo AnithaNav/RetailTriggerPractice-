@@ -21,32 +21,37 @@ trigger OpportunityTrigger on Opportunity (after insert, after update) {
 }
 //OpportunityTriggerHandler.cls
 public class OpportunityTriggerHandler {
-
     public static void recalculate(
         List<Opportunity> newList,
         Map<Id, Opportunity> oldMap
     ) {
-
+//collect all the account id from Opprec in t.new 
         Set<Id> accountIds = new Set<Id>();
         for(Opportunity opp : newList) {
             if(opp.AccountId != null) {
                 accountIds.add(opp.AccountId);
             }
 
-            // Also collect old Account ID for reparenting
+            // Also collect oldoppAccount ID for update on new opp rec ,oldamt= newoppamt
             if(oldMap != null) {
+            //get indiv rec into Oppvar and check the field val of accid & cmp oldopprecaccid with new recid ,if diff,captur thatid in set
                 Opportunity oldOpp = oldMap.get(opp.Id);
-                if(oldOpp.AccountId != null &&
-                   oldOpp.AccountId != opp.AccountId) {
+                if(oldOpp.AccountId != null && oldOpp.Amount!=opp.amount//amt also changed for same record
+                   oldOpp.AccountId == opp.AccountId) {
                     accountIds.add(oldOpp.AccountId);
                 }
             }
-        }
+//collect the account id of OldOpp reparent-means OLdopp rec is not matchign with new opprec
+                if(oldOpp.AccountId != null && oldOpp.Amount!=opp.amount//amt also changes
+                   oldOpp.AccountId != opp.AccountId)//oldopp parent account is differnt with newOpp
+                   {//this means are we capturing the newOpp accountid that has Opp change with oldrec
+                    accountIds.add(oldOpp.AccountId);
+                    }
 
         if(accountIds.isEmpty()) {
             return;
         }
-
+//once you have details of accid where there is change in Opp amt or new opp insert
         // Aggregate SOQL
         Map<Id, Decimal> amountMap = new Map<Id, Decimal>();
 
