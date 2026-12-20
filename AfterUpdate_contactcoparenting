@@ -11,29 +11,28 @@ trigger ContactTrigger on Contact (after update) {
         );
     }
 }
-//start understg
+//Hndelr cls
 public class ContactTriggerHandler {
-
     public static void handleReparenting(
         List<Contact> newContacts,
         Map<Id, Contact> oldMap
     ) {
-
+//collect the id from T.new ,i.e which rec paricipate in this trigger
         Set<Id> accountIds = new Set<Id>();
 
         // Step 1: Collect old and new Account IDs
         for(Contact con : newContacts) {
 
-            Contact oldCon = oldMap.get(con.Id);
-
+            Contact oldCon = oldMap.get(con.Id);//get the individual oldcon rec in con var
+//when old contact accid is changed in new cont accid  ,it means the parent acc is changed for that contact 
             if(con.AccountId != oldCon.AccountId) {
             //This checks whether the Contact's parent Account has changed.
                 if(oldCon.AccountId != null) {
-                    accountIds.add(oldCon.AccountId);
+                    accountIds.add(oldCon.AccountId);//push old acc id to set
                 }
 
                 if(con.AccountId != null) {
-                    accountIds.add(con.AccountId);
+                    accountIds.add(con.AccountId);//push new acc id to set
                 }
             }
         }
@@ -50,9 +49,8 @@ public class ContactTriggerHandler {
             WHERE Id IN :accountIds
         ];
 
-        // Step 3: Recalculate counts
+        // Step 3: Recalculate counts in both old and new acc and it is list 
         for(Account acc : accList) {
-
             acc.Total_Contacts__c = acc.Contacts.size();
         }
 
