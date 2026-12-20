@@ -3,14 +3,12 @@
 
 trigger OpportunityTrigger on Opportunity (after insert, after update) {
     if(Trigger.isAfter) {
-
         if(Trigger.isInsert) {
             OpportunityTriggerHandler.recalculate(
                 Trigger.new,
                 null
             );
         }
-
         if(Trigger.isUpdate) {
             OpportunityTriggerHandler.recalculate(
                 Trigger.new,
@@ -31,7 +29,6 @@ public class OpportunityTriggerHandler {
             if(opp.AccountId != null) {
                 accountIds.add(opp.AccountId);
             }
-
             // Also collect oldoppAccount ID for update on new opp rec ,oldamt= newoppamt
             if(oldMap != null) {
             //get indiv rec into Oppvar and check the field val of accid & cmp oldopprecaccid with new recid ,if diff,captur thatid in set
@@ -62,7 +59,6 @@ public class OpportunityTriggerHandler {
             WHERE AccountId IN :accountIds
             GROUP BY AccountId
         ]) {
-
             amountMap.put(
                 (Id)ar.get('AccountId'),
                 (Decimal)ar.get('totalAmount')
