@@ -10,28 +10,24 @@ AccountTriggerHandler.afterUpdate(trigger.new);
 //Handle clas
 
 public class AccountTriggerHandler {
-
+//create a private static variable as set and collect all accid invoved in trigger
     private static Set<Id> processedIds = new Set<Id>();
 
     public static void afterUpdate(List<Account> newAccounts) {
-
+//create 1 more list for storing updated recs
         List<Account> accountsToUpdate = new List<Account>();
 
         for(Account acc : newAccounts) {
-
+//check here of process rec,1st take 1st rec from t.new and see in list ,if empty add this rec 1st 
             if(!processedIds.contains(acc.Id)) {
-
                 processedIds.add(acc.Id);
-
                 Account updateAcc = new Account(
                     Id = acc.Id,
                     Description = 'Processed'
                 );
-
                 accountsToUpdate.add(updateAcc);
             }
         }
-
         if(!accountsToUpdate.isEmpty()) {
             update accountsToUpdate;
         }
