@@ -4,7 +4,7 @@
 trigger ContactTrigger on Contact (
     after insert, after update, after delete, after undelete
 ) {//keep in mind trigger means writing operation (DML) to db .
-//try to max use contextvar help,1st what happend when you insert ,so helper is  t.new
+//try to max use contextvar help,collect accids and filter the rec,whose role=student involved from t.new
     Set<Id> accountIds = new Set<Id>();//put records that have  Role__c=student into  set
     if(Trigger.isInsert || Trigger.isUndelete) {
         for(Contact con : Trigger.new) {
@@ -13,7 +13,7 @@ trigger ContactTrigger on Contact (
             }
         }
     }
-//whathapppens after update helper is OldMap,t.new
+//whathapppens after update,newrec has role=student and oldrec=someother,now helper is OldMap,t.new
     if(Trigger.isUpdate) {
         for(Contact con : Trigger.new) {
             Contact oldCon = Trigger.oldMap.get(con.Id);
@@ -48,10 +48,9 @@ trigger ContactTrigger on Contact (
 //=========handlerclass
 //create a custom Number field on Account:Student_Count__c
 public class StudentCountHandler {
-
     public static void calculateCount(Set<Id> accountIds) {
-
-        Map<Id, Integer> countMap = new Map<Id, Integer>();//Map will hold the final count of record which has role=stuendt
+//Map will hold the final count of record which has role=stuendt
+        Map<Id, Integer> countMap = new Map<Id, Integer>();
 //your count is in Aggregate result List ,so use get() and put in Map with id,count 
         for(AggregateResult ar : [
             SELECT AccountId, COUNT(Id) total
