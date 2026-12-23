@@ -1,0 +1,33 @@
+//Trigger to Prevent duplicate Account names before insert and before update
+
+trigger AccountTrigger on Account (before insert, before update) {
+    AccountTriggerHandler.handleDuplicateNames(Trigger.new);
+}
+
+// AccountTriggerHandler.cls
+public class AccountTriggerHandler {
+    public static void handleDuplicateNames(List<Account> newAccounts) {
+    //collect the account Names from t,new into set ,So only unique name is in set-thisis like db
+    //Rember t.new in before event is record entered by user ,still we didnt touch the sf DB 
+        Set<String> newNames = new Set<String>();
+        for (Account acc : newAccounts) {
+            if (acc.Name != null) newNames.add(acc.Name.toLowerCase());
+        }
+  //decalre a Map to store DBAccount Name from DB and fetch that using names in Set,so you will get uniquenames,as SET is unique   
+  //Map is have unique key as account name recived from Db and the other fields we fetch from db as acc record 
+    Map<String, Account> existing = new Map<String, Account>();
+        for (Account acc : [SELECT Id, Name FROM Account WHERE Name IN :newNames]) {
+            existing.put(acc.Name.toLowerCase(), acc);
+        }
+    //user enterd record in Set and rec fetched from DB based on set is in Map-compare both to prevent duplicate 
+        for (Account acc : newAccounts) {
+            if (acc.Name != null
+                && existing.containsKey(acc.Name.toLowerCase())
+                && existing.get(acc.Name.toLowerCase()).Id != acc.Id)//Map(accid )!= id processed,If the Account ID from the database is different from the Account ID being processed,
+                //then it is another Account with the same name-After Updatesceanrio
+                {
+                acc.Name.addError('Account with this name already exists: ' + acc.Name);
+            }
+        }
+    }
+}
