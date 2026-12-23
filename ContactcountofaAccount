@@ -1,22 +1,17 @@
+//contact Count of every  Account in Account custom field Contact_Count__c
 trigger ContactTrigger on Contact (after insert) {
-
     if(Trigger.isAfter && Trigger.isInsert) {
-
         ContactTriggerHandler.updateContactCount(
             Trigger.new
         );
-
     }
 }
+//Handler class
 public class ContactTriggerHandler {
-
     public static void updateContactCount(
-        List<Contact> contactList
-    ) {
-
+        List<Contact> contactList) {
         // Collect Account IDs for new record inserted into db 
         Set<Id> accountIds = new Set<Id>();
-
         for(Contact con : contactList) {
 //idea is collect the accid from the contact inserted new
             if(con.AccountId != null) {
@@ -33,6 +28,7 @@ public class ContactTriggerHandler {
             WHERE Id IN :accountIds
         ]) {
             acc.Contact_Count__c = acc.Contacts.size();
+            //add the modifiedrec into new List so you can do final update to db 
             accountsToUpdate.add(acc);
         }
 
