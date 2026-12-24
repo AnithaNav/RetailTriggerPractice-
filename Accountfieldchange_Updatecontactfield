@@ -1,0 +1,25 @@
+//Write a bulkified trigger that updates all related Contacts' Department field when the Account's Industry field changes.
+trigger AccountTrigger on Account (after update) {
+//here we are choose Map to store accid of Account& 1 acc field-Industry from T.new ,so no SET we use Map 
+    // Only process accounts where Industry actually changed
+    Map<Id, String> changedAccounts = new Map<Id, String>();
+    for (Account acc : Trigger.new) {
+        Account old = Trigger.oldMap.get(acc.Id);//get the individual old acc to check previous industry va change
+        if (acc.Industry != old.Industry && acc.Industry != null) {
+            changedAccounts.put(acc.Id, acc.Industry);//put in Map
+        }
+    }
+    if (changedAccounts.isEmpty()) return;
+//Query the db with account id in map and collect contact rec for that acc
+    List<Contact> contactsToUpdate = [
+        SELECT Id, AccountId
+        FROM Contact
+        WHERE AccountId IN :changedAccounts.keySet()
+    ];
+
+    for (Contact con : contactsToUpdate) {
+        con.Department = changedAccounts.get(con.AccountId);//ths will take Map Industry newvalue stored as string and assign to contact rec
+    }
+
+    if (!contactsToUpdate.isEmpty()) update contactsToUpdate;
+}
