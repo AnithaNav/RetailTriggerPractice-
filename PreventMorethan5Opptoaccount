@@ -1,0 +1,1 @@
+//Write a trigger to prevent more than 5 open Opportunities per Account. Block the 6th one with an error.
